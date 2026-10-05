@@ -129,36 +129,57 @@ export class AppointmentFormComponent implements OnInit {
           }
         });
       } else {
-        this.appointmentService.createAppointment(appointmentData).subscribe({
-          next: () => {
-            this.handleCreateSuccess(appointmentData);
-          },
-          error: (error: any) => {
-            console.error('Error creating appointment:', error);
-            this.submitting.set(false);
-            alert('Failed to create appointment. Please try again.');
-          }
-        });
+        void this.createAppointment(appointmentData);
       }
     }
   }
 
-  private handleCreateSuccess(appointmentData: {
+  private async createAppointment(appointmentData: {
     title: string;
     description?: string;
     appointmentDate: string;
-  }): void {
-    this.submitting.set(false);
+  }): Promise<void> {
+    const addToGoogleCalendar = this.appointmentForm.get('addToGoogleCalendar')?.value;
+    let googleCalendarEventId: string | undefined;
 
-    if (this.appointmentForm.get('addToGoogleCalendar')?.value) {
-      this.googleCalendarService.openAddEventUrl({
-        title: appointmentData.title,
-        description: appointmentData.description,
-        startDate: new Date(appointmentData.appointmentDate),
-      });
+    if (addToGoogleCalendar) {
+      if (this.googleCalendarService.isConfigured()) {
+        const eventId = await this.googleCalendarService.createCalendarEvent({
+          title: appointmentData.title,
+          description: appointmentData.description,
+          startDate: new Date(appointmentData.appointmentDate),
+        });
+
+        if (eventId) {
+          googleCalendarEventId = eventId;
+        } else {
+          alert('Could not add the event to Google Calendar. The appointment will still be saved.');
+        }
+      } else {
+        this.googleCalendarService.openAddEventUrl({
+          title: appointmentData.title,
+          description: appointmentData.description,
+          startDate: new Date(appointmentData.appointmentDate),
+        });
+      }
     }
 
-    this.router.navigate(['/']);
+    this.appointmentService
+      .createAppointment({
+        ...appointmentData,
+        googleCalendarEventId,
+      })
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          this.router.navigate(['/']);
+        },
+        error: (error: any) => {
+          console.error('Error creating appointment:', error);
+          this.submitting.set(false);
+          alert('Failed to create appointment. Please try again.');
+        },
+      });
   }
 
   generateDescription() {

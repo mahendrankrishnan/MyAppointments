@@ -5,6 +5,7 @@ export const appointments = pgTable('appointments', {
   title: varchar('title', { length: 255 }).notNull(),
   description: text('description'),
   appointmentDate: timestamp('appointment_date').notNull(),
+  googleCalendarEventId: varchar('google_calendar_event_id', { length: 255 }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

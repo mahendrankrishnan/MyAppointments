@@ -170,6 +170,31 @@ describe('Appointment Routes', () => {
       const body = JSON.parse(response.payload);
       expect(body.error).toBeDefined();
     });
+
+    it('should persist the googleCalendarEventId when provided', async () => {
+      const newAppointment = {
+        title: 'Synced Appointment',
+        appointmentDate: '2026-07-20T10:00:00Z',
+        googleCalendarEventId: 'evt_abc123',
+      };
+      const createdAppointment = { id: 2, ...newAppointment };
+
+      const valuesMock = jest.fn().mockReturnValue({
+        returning: jest.fn().mockResolvedValue([createdAppointment]),
+      });
+      mockedDb.insert.mockReturnValue({ values: valuesMock } as any);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/appointments',
+        payload: newAppointment,
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(valuesMock).toHaveBeenCalledWith(
+        expect.objectContaining({ googleCalendarEventId: 'evt_abc123' })
+      );
+    });
   });
 
   describe('PUT /appointments/:id', () => {
@@ -217,6 +242,28 @@ describe('Appointment Routes', () => {
 
       expect(response.statusCode).toBe(404);
       expect(JSON.parse(response.payload)).toEqual({ error: 'Appointment not found' });
+    });
+
+    it('should update the googleCalendarEventId when provided', async () => {
+      const updatedAppointment = { id: 1, googleCalendarEventId: 'evt_new' };
+
+      const setMock = jest.fn().mockReturnValue({
+        where: jest.fn().mockReturnValue({
+          returning: jest.fn().mockResolvedValue([updatedAppointment]),
+        }),
+      });
+      mockedDb.update.mockReturnValue({ set: setMock } as any);
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: '/appointments/1',
+        payload: { googleCalendarEventId: 'evt_new' },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(setMock).toHaveBeenCalledWith(
+        expect.objectContaining({ googleCalendarEventId: 'evt_new' })
+      );
     });
   });
 

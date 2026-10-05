@@ -8,12 +8,23 @@ describe('Database Schema', () => {
       title: 'Test Appointment',
       description: 'Test Description',
       appointmentDate: new Date(),
+      googleCalendarEventId: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
 
     expect(appointment.id).toBe(1);
     expect(appointment.title).toBe('Test Appointment');
+  });
+
+  it('should allow an optional googleCalendarEventId on new appointments', () => {
+    const withEvent: NewAppointment = {
+      title: 'Synced Appointment',
+      appointmentDate: new Date(),
+      googleCalendarEventId: 'evt_123',
+    };
+
+    expect(withEvent.googleCalendarEventId).toBe('evt_123');
   });
 
   it('should validate NewAppointment type', () => {

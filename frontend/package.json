@@ -6,7 +6,9 @@
     "start": "ng serve --port 4205",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:ci": "ng test --watch=false --browsers=ChromeHeadlessCI",
+    "test:coverage": "ng test --watch=false --code-coverage --browsers=ChromeHeadlessCI"
   },
   "private": true,
   "dependencies": {
@@ -26,7 +28,14 @@
     "@angular-devkit/build-angular": "^19.0.0",
     "@angular/cli": "^19.0.0",
     "@angular/compiler-cli": "^19.0.0",
+    "@types/jasmine": "~5.1.0",
     "@types/node": "^20.11.5",
+    "jasmine-core": "~5.4.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.6.0"
   }
 }

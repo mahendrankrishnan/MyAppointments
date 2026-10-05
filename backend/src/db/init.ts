@@ -11,6 +11,7 @@ async function initDatabase() {
   try {
     console.log('Running database migrations...');
     await migrate(db, { migrationsFolder: './drizzle' });
+    await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS google_calendar_event_id varchar(255)`;
     console.log('Database migrations completed successfully!');
   } catch (error) {
     console.error('Migration failed:', error);

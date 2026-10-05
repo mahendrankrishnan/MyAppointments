@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AppointmentService } from '../services/appointment.service';
+import { GoogleCalendarService } from '../services/google-calendar.service';
 import { Appointment } from '../models/appointment.model';
 
 @Component({
@@ -19,6 +20,7 @@ export class AppointmentListComponent implements OnInit {
 
   constructor(
     private appointmentService: AppointmentService,
+    private googleCalendarService: GoogleCalendarService,
     private router: Router
   ) {}
 
@@ -68,19 +70,45 @@ export class AppointmentListComponent implements OnInit {
     this.router.navigate(['/edit', id]);
   }
 
-  deleteAppointment(id: number) {
-    if (confirm('Are you sure you want to delete this appointment?')) {
-      this.appointmentService.deleteAppointment(id).subscribe({
+  deleteAppointment(appointment: Appointment) {
+    const message = appointment.googleCalendarEventId
+      ? 'Are you sure you want to delete this appointment? The linked Google Calendar event will also be removed.'
+      : 'Are you sure you want to delete this appointment?';
+
+    if (!confirm(message)) {
+      return;
+    }
+
+    void this.performDelete(appointment);
+  }
+
+  private async performDelete(appointment: Appointment): Promise<void> {
+    if (appointment.googleCalendarEventId && this.googleCalendarService.isConfigured()) {
+      try {
+        await this.googleCalendarService.deleteCalendarEvent(appointment.googleCalendarEventId);
+      } catch (error) {
+        console.error('Error deleting Google Calendar event:', error);
+
+        const proceed = confirm(
+          'Could not delete the Google Calendar event. Delete the appointment anyway?'
+        );
+
+        if (!proceed) {
+          return;
+        }
+      }
+    }
+
+    this.appointmentService.deleteAppointment(appointment.id).subscribe({
       next: () => {
         this.loadAppointments();
         this.applyFilter();
       },
-        error: (error) => {
-          console.error('Error deleting appointment:', error);
-          alert('Failed to delete appointment. Please try again.');
-        }
-      });
-    }
+      error: (error) => {
+        console.error('Error deleting appointment:', error);
+        alert('Failed to delete appointment. Please try again.');
+      }
+    });
   }
 
   formatDate(dateString: string): string {

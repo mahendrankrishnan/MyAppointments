@@ -9,6 +9,7 @@ const appointmentSchema = z.object({
   title: z.string().min(1).max(255),
   description: z.string().optional(),
   appointmentDate: z.string().datetime(),
+  googleCalendarEventId: z.string().max(255).optional(),
 });
 
 const updateAppointmentSchema = appointmentSchema.partial();
@@ -30,6 +31,7 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
       
       return allAppointments;
     } catch (error) {
+      fastify.log.error(error);
       reply.code(500).send({ error: 'Failed to fetch appointments' });
     }
   });
@@ -74,6 +76,7 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
           title: body.title,
           description: body.description,
           appointmentDate: new Date(body.appointmentDate),
+          googleCalendarEventId: body.googleCalendarEventId,
         })
         .returning();
 
@@ -85,6 +88,7 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
       if (error instanceof z.ZodError) {
         return reply.code(400).send({ error: error.errors });
       }
+      fastify.log.error(error);
       reply.code(500).send({ error: 'Failed to create appointment' });
     }
   });
@@ -99,6 +103,9 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
       if (body.title) updateData.title = body.title;
       if (body.description !== undefined) updateData.description = body.description;
       if (body.appointmentDate) updateData.appointmentDate = new Date(body.appointmentDate);
+      if (body.googleCalendarEventId !== undefined) {
+        updateData.googleCalendarEventId = body.googleCalendarEventId;
+      }
       updateData.updatedAt = new Date();
 
       const [updated] = await db
