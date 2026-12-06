@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { db } from '../db';
 import { appointments } from '../db/schema';
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { redisClient } from '../config/redis';
 
 const appointmentSchema = z.object({
@@ -24,7 +24,7 @@ export async function appointmentRoutes(fastify: FastifyInstance) {
         return JSON.parse(cached);
       }
 
-      const allAppointments = await db.select().from(appointments);
+      const allAppointments = await db.select().from(appointments).orderBy(asc(appointments.appointmentDate));
       
       await redisClient.setEx(cacheKey, 60, JSON.stringify(allAppointments));
       
